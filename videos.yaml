@@ -1,0 +1,123 @@
+# Cola de videos diarios para TikTok y YouTube (publicar_videos.py).
+# Una fila por dia. `video` es opcional: por defecto reels/<fecha>.mp4.
+# El editor automatico (repo privado, workflow "Editar Reels") agrega las filas nuevas.
+
+- fecha: 2026-12-03
+  video: reels/2026-10-19.mp4
+  caption: |
+    Hay días que se recuerdan por todo lo que cabe en ellos. 🌿✨
+
+    En Finca el Guamito, un solo día alcanza para la piscina, la
+    cascada, un paseo a caballo, la tirolina y un atardecer de esos
+    que no se olvidan.
+  hashtags: [fincaelguamito, agroecoturismo, anzoategui, venezuela, diadecampo]
+
+- fecha: 2026-12-04
+  video: reels/2026-10-23.mp4
+  caption: |
+    Hay lugares donde el agua marca el ritmo. 💦🌴
+
+    En Finca el Guamito, entre la piscina, las fuentes y la cascada
+    natural, siempre hay un rincón fresco para quedarse.
+  hashtags: [piscina, cascada, agroecoturismo, anzoategui, venezuela]
+
+- fecha: 2026-12-05
+  video: reels/2026-10-26.mp4
+  caption: |
+    Hay caminos que se disfrutan mejor desde la silla. 🐴🌿
+
+    En Finca el Guamito, los paseos a caballo entran al bosque
+    despacio, siempre acompañados por nuestro equipo.
+  hashtags: [paseoacaballo, caballos, agroecoturismo, anzoategui, venezuela]
+
+- fecha: 2026-12-06
+  video: reels/2026-10-30.mp4
+  caption: |
+    Hay días que piden un poco de adrenalina. 🤠✨
+
+    En Finca el Guamito, la tirolina y el tiro al blanco ponen la
+    emoción, y el campo pone el paisaje.
+  hashtags: [tirolina, aventura, agroecoturismo, anzoategui, venezuela]
+
+- fecha: 2026-12-07
+  video: reels/2026-11-02.mp4
+  caption: |
+    Hay costumbres que vale la pena vivir de cerca. 🐄🥛
+
+    En Finca el Guamito, el ganado en el potrero, el ordeño y el
+    sabor de lo hecho en casa son parte de la experiencia.
+  hashtags: [vidadecampo, ordeño, agroecoturismo, anzoategui, venezuela]
+
+- fecha: 2026-12-08
+  video: reels/2026-11-06.mp4
+  caption: |
+    Hay tardes que se ponen doradas solas. 🌅✨
+
+    En Finca el Guamito, cuando baja el sol el campo entero cambia
+    de color y todo invita a quedarse un rato más.
+  hashtags: [atardecer, horadorada, agroecoturismo, anzoategui, venezuela]
+
+- fecha: 2026-12-09
+  video: reels/2026-11-09.mp4
+  caption: |
+    Hay lugares que se entienden caminándolos. 🌿🏡
+
+    En Finca el Guamito, entre churuatas, jardines, piscina y
+    cabañas con vista a la montaña, cada rincón tiene algo que mostrar.
+  hashtags: [fincaelguamito, turismorural, agroecoturismo, anzoategui, venezuela]
+
+- fecha: 2026-12-10
+  video: reels/2026-11-13.mp4
+  caption: |
+    Hay escapadas que te cambian la semana. 🌄🌿
+
+    En Finca el Guamito te espera un día completo de campo, naturaleza y descanso.
+  hashtags: [fincaelguamito, agroecoturismo, anzoategui, venezuela, diadecampo]
+
+- fecha: 2026-12-11
+  video: reels/2026-11-16.mp4
+  caption: |
+    Hay sonidos que bajan las revoluciones solos. 💧🌿
+
+    En Finca el Guamito, el agua corre entre piedras y palmeras, y el calor se queda afuera.
+  hashtags: [piscina, cascada, agroecoturismo, anzoategui, venezuela]
+
+- fecha: 2026-12-12
+  video: reels/2026-11-20.mp4
+  caption: |
+    Hay experiencias que se quedan en la memoria. 🐴✨
+
+    En Finca el Guamito, montar a caballo es para todos: grandes y chicos, con guía en todo momento.
+  hashtags: [paseoacaballo, caballos, agroecoturismo, anzoategui, venezuela]
+
+- fecha: 2026-12-13
+  video: reels/2026-11-23.mp4
+  caption: |
+    Hay gritos que son de pura alegría. 😄🌄
+
+    En Finca el Guamito, cruzar en tirolina con la montaña de fondo es de lo primero que todos quieren repetir.
+  hashtags: [tirolina, aventura, agroecoturismo, anzoategui, venezuela]
+
+- fecha: 2026-12-14
+  video: reels/2026-11-27.mp4
+  caption: |
+    Hay escenas sencillas que enseñan más que cualquier clase. 🐮🌿
+
+    En Finca el Guamito, los niños y los grandes conocen de cerca cómo funciona la vida en el campo.
+  hashtags: [vidadecampo, ganaderia, agroecoturismo, anzoategui, venezuela]
+
+- fecha: 2026-12-15
+  video: reels/2026-11-30.mp4
+  caption: |
+    Hay despedidas que dan ganas de volver. 🌄✨
+
+    En Finca el Guamito, el atardecer es el mejor cierre para un día de campo.
+  hashtags: [atardecer, horadorada, agroecoturismo, anzoategui, venezuela]
+
+- fecha: 2026-12-16
+  video: reels/2026-12-04.mp4
+  caption: |
+    Hay llegadas que ya te cambian el ánimo. 🌺✨
+
+    En Finca el Guamito, desde la entrada todo es verde, flores y aire puro.
+  hashtags: [fincaelguamito, turismorural, agroecoturismo, anzoategui, venezuela]

@@ -1,0 +1,63 @@
+name: Publicar en TikTok y YouTube
+
+# Un video al dia en TikTok y YouTube, a las 17:00 de Miami.
+#
+# La cola es videos.yaml. El video no se publica desde aqui a la hora: se
+# PROGRAMA en Revid (que tiene las cuentas conectadas) para las 17:00 de su
+# fecha, con hasta 2 dias de adelanto. Por eso da igual que el cron de GitHub
+# arranque tarde o se salte un dia, que fue lo que descuadro Instagram.
+#
+# Corre dos veces al dia; repetir es inofensivo porque lo ya programado queda
+# anotado en videos_enviados.yaml.
+on:
+  schedule:
+    - cron: "23 11 * * *"
+    - cron: "23 19 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Solo mostrar lo que se programaria"
+        type: boolean
+        default: false
+
+concurrency:
+  # Dos corridas a la vez podrian programar el mismo video dos veces.
+  group: publicar-videos
+  cancel-in-progress: false
+
+permissions:
+  contents: write     # para anotar videos_enviados.yaml
+
+jobs:
+  programar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install --quiet pyyaml
+
+      - name: Programar los videos en Revid
+        env:
+          REVID_API_KEY:        ${{ secrets.REVID_API_KEY }}
+          FINCA_PAGES_BASE_URL: ${{ vars.FINCA_PAGES_BASE_URL }}
+        run: |
+          EXTRA=""
+          [ "${{ github.event.inputs.dry_run }}" = "true" ] && EXTRA="--dry-run"
+          python publicar_videos.py $EXTRA
+
+      # Con always(): si un video fallo pero otro se programo, ese otro tiene
+      # que quedar anotado o la siguiente corrida lo mandaria otra vez.
+      - name: Anotar lo programado
+        if: always()
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add videos_enviados.yaml
+          git commit -m "Videos programados en TikTok y YouTube" || { echo "nada nuevo"; exit 0; }
+          git pull --quiet --rebase
+          git push
