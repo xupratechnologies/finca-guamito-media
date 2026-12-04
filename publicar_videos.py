@@ -24,6 +24,7 @@ import os
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from zoneinfo import ZoneInfo
 
@@ -36,7 +37,10 @@ ZONA = ZoneInfo("America/New_York")
 HORA_VIEJA = 17     # filas sin `hora`: la tanda del 3 al 16 de diciembre
 HORA_MANANA = 11
 DIAS_GUARDADOS = 7  # los videos ya publicados se borran pasado este plazo
-API = "https://www.revid.ai/api/public/v3/add-to-queue"
+# La ruta v3 responde 307 hacia la v2 y urllib no sigue un POST redirigido:
+# el 2026-12-04 el primer envio fallo por eso. Se llama a la v2 directamente y,
+# por si la mueven otra vez, se sigue una redireccion a mano.
+API = "https://www.revid.ai/api/public/v2/add-to-queue"
 # Cloudflare rechaza el User-Agent por defecto de urllib (403, error 1010).
 AGENTE = "finca-guamito-publicador/1.0"
 # Ids de las cuentas conectadas en Revid (no son secretos).
@@ -121,16 +125,26 @@ def programar(key, url, cuando, t):
         "youtube": {"id": YOUTUBE_ID, "title": t["yt_titulo"],
                     "description": t["yt_descripcion"]},
     }
-    req = urllib.request.Request(
-        API, data=json.dumps(cuerpo).encode("utf-8"), method="POST",
-        headers={"key": key, "Content-Type": "application/json", "User-Agent": AGENTE})
-    try:
-        with urllib.request.urlopen(req, timeout=120) as r:
-            d = json.loads(r.read().decode("utf-8"))
-    except urllib.error.HTTPError as e:
-        return None, f"HTTP {e.code}: {e.read().decode('utf-8', 'replace')[:300]}"
-    except (urllib.error.URLError, OSError) as e:
-        return None, str(e)
+    datos = json.dumps(cuerpo).encode("utf-8")
+    destino = API
+    for _ in range(3):
+        req = urllib.request.Request(
+            destino, data=datos, method="POST",
+            headers={"key": key, "Content-Type": "application/json", "User-Agent": AGENTE})
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                d = json.loads(r.read().decode("utf-8"))
+            break
+        except urllib.error.HTTPError as e:
+            nuevo = e.headers.get("Location") if e.code in (301, 302, 307, 308) else None
+            if nuevo:
+                destino = urllib.parse.urljoin(destino, nuevo)
+                continue
+            return None, f"HTTP {e.code}: {e.read().decode('utf-8', 'replace')[:300]}"
+        except (urllib.error.URLError, OSError) as e:
+            return None, str(e)
+    else:
+        return None, f"demasiadas redirecciones (ultima: {destino})"
     if not d.get("success") or not d.get("contentId"):
         return None, json.dumps(d)[:300]
     return d["contentId"], None
