@@ -1,14 +1,15 @@
 name: Publicar en TikTok y YouTube
 
-# Un video al dia en TikTok y YouTube, a las 17:00 de Miami.
+# Dos videos al dia en TikTok y YouTube, a las 11:00 y a las 18:00 de Miami.
 #
 # La cola es videos.yaml. El video no se publica desde aqui a la hora: se
-# PROGRAMA en Revid (que tiene las cuentas conectadas) para las 17:00 de su
-# fecha, con hasta 2 dias de adelanto. Por eso da igual que el cron de GitHub
-# arranque tarde o se salte un dia, que fue lo que descuadro Instagram.
+# PROGRAMA en Revid (que tiene las cuentas conectadas) para su hora, con hasta
+# 2 dias de adelanto. Por eso da igual que el cron de GitHub arranque tarde o
+# se salte un dia, que fue lo que descuadro Instagram.
 #
 # Corre dos veces al dia; repetir es inofensivo porque lo ya programado queda
-# anotado en videos_enviados.yaml.
+# anotado en videos_enviados.yaml. De paso borra de reels/ los videos de hace
+# mas de una semana, para que el sitio no crezca sin tope.
 on:
   schedule:
     - cron: "23 11 * * *"
@@ -57,7 +58,7 @@ jobs:
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add videos_enviados.yaml
+          git add -A videos_enviados.yaml reels
           git commit -m "Videos programados en TikTok y YouTube" || { echo "nada nuevo"; exit 0; }
           git pull --quiet --rebase
           git push

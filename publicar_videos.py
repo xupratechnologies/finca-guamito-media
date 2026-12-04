@@ -6,8 +6,9 @@ por TikTok (@fincaelguamito) y YouTube (Finca El Guamito). Se publican a
 traves de Revid, que tiene las dos cuentas conectadas: aqui solo se le pasa
 la URL publica del video (GitHub Pages) y la hora.
 
-La cola es videos.yaml (una fila por dia). No se publica "ahora": se PROGRAMA
-en Revid para las 17:00 de Miami de su fecha, y con dias de adelanto. Asi un
+La cola es videos.yaml: dos filas por dia, con `hora: 11` y `hora: 18` de
+Miami (las filas sin `hora` son la tanda vieja de las 17:00). No se publica
+"ahora": se PROGRAMA en Revid para esa hora, y con dias de adelanto. Asi un
 cron de GitHub que arranque tarde o se salte un dia no cambia la hora ni deja
 un dia mudo. Lo ya programado se anota en videos_enviados.yaml para no
 mandarlo dos veces.
@@ -32,14 +33,16 @@ RAIZ = os.path.dirname(os.path.abspath(__file__))
 COLA = os.path.join(RAIZ, "videos.yaml")
 ENVIADOS = os.path.join(RAIZ, "videos_enviados.yaml")
 ZONA = ZoneInfo("America/New_York")
-HORA = 17
+HORA_VIEJA = 17     # filas sin `hora`: la tanda del 3 al 16 de diciembre
+HORA_MANANA = 11
+DIAS_GUARDADOS = 7  # los videos ya publicados se borran pasado este plazo
 API = "https://www.revid.ai/api/public/v3/add-to-queue"
 # Cloudflare rechaza el User-Agent por defecto de urllib (403, error 1010).
 AGENTE = "finca-guamito-publicador/1.0"
 # Ids de las cuentas conectadas en Revid (no son secretos).
 TIKTOK_ID = "3df29170-9a95-5e73-93e6-c0ea5bfc047b"
 YOUTUBE_ID = "115419625049550029870"
-MINIMO_FUTURAS = 2
+MINIMO_FUTURAS = 3
 
 
 def cargar(ruta, defecto):
@@ -47,6 +50,37 @@ def cargar(ruta, defecto):
         return defecto
     with open(ruta, encoding="utf-8") as fh:
         return yaml.safe_load(fh) or defecto
+
+
+def hora_de(fila):
+    return int(fila.get("hora") or HORA_VIEJA)
+
+
+def turno_de(fila):
+    """Nombre del turno: la fecha, y '-11' detras si es el de la manana."""
+    return f"{fila['fecha']}-{HORA_MANANA}" if hora_de(fila) == HORA_MANANA else str(fila["fecha"])
+
+
+def ruta_de(fila):
+    return fila.get("video") or f"reels/{turno_de(fila)}.mp4"
+
+
+def podar(cola, hoy):
+    """Borra de reels/ los videos viejos: a dos por dia el sitio de Pages
+    pasaria de su tope de 1 GB en un mes. No toca los que alguna fila reciente
+    o futura todavia usa (Revid descarga el video a la hora de publicarlo)."""
+    limite = hoy - dt.timedelta(days=DIAS_GUARDADOS)
+    en_uso = {os.path.basename(ruta_de(f)) for f in cola
+              if dt.date.fromisoformat(str(f["fecha"])) >= limite}
+    carpeta = os.path.join(RAIZ, "reels")
+    for nombre in sorted(os.listdir(carpeta)) if os.path.isdir(carpeta) else []:
+        try:
+            fecha = dt.date.fromisoformat(nombre[:10])
+        except ValueError:
+            continue
+        if nombre.endswith(".mp4") and fecha < limite and nombre not in en_uso:
+            os.remove(os.path.join(carpeta, nombre))
+            print(f"borrado por viejo: reels/{nombre}")
 
 
 def esperar_url(url, intentos=40):
@@ -118,7 +152,7 @@ def main():
     if not key and not a.dry_run:
         sys.exit("falta REVID_API_KEY")
 
-    cola = sorted(cargar(COLA, []), key=lambda f: str(f["fecha"]))
+    cola = sorted(cargar(COLA, []), key=lambda f: (str(f["fecha"]), hora_de(f)))
     enviados = cargar(ENVIADOS, {})
     fallos = 0
 
@@ -126,38 +160,42 @@ def main():
         fecha = dt.date.fromisoformat(str(fila["fecha"]))
         if not (hoy <= fecha <= hoy + dt.timedelta(days=a.dias)):
             continue
-        if str(fecha) in enviados:
+        turno = turno_de(fila)
+        if turno in enviados:
             continue
-        ruta = fila.get("video") or f"reels/{fecha}.mp4"
+        ruta = ruta_de(fila)
         if not os.path.exists(os.path.join(RAIZ, ruta)):
-            print(f"::error::{fecha}: falta {ruta} en el repo")
+            print(f"::error::{turno}: falta {ruta} en el repo")
             fallos += 1
             continue
         url = f"{base}/{ruta}"
-        cuando = dt.datetime(fecha.year, fecha.month, fecha.day, HORA, tzinfo=ZONA)
+        cuando = dt.datetime(fecha.year, fecha.month, fecha.day, hora_de(fila), tzinfo=ZONA)
         if cuando < ahora + dt.timedelta(minutes=5):
             # La hora ya paso (corrida tardia): que salga enseguida, no manana.
             cuando = ahora + dt.timedelta(minutes=10)
         t = textos(fila)
-        print(f"{fecha}: {ruta} -> {cuando:%F %H:%M %Z} | {t['yt_titulo']}")
+        print(f"{turno}: {ruta} -> {cuando:%F %H:%M %Z} | {t['yt_titulo']}")
         if a.dry_run:
             continue
         if not esperar_url(url):
-            print(f"::error::{fecha}: Pages no sirve {url}")
+            print(f"::error::{turno}: Pages no sirve {url}")
             fallos += 1
             continue
         cid, error = programar(key, url, cuando, t)
         if error:
-            print(f"::error::{fecha}: Revid rechazo el video: {error}")
+            print(f"::error::{turno}: Revid rechazo el video: {error}")
             fallos += 1
             continue
-        enviados[str(fecha)] = {"contentId": cid,
+        enviados[turno] = {"contentId": cid,
                                 "hora": cuando.isoformat(timespec="seconds")}
         print(f"  programado: {cid}")
         # Se guarda tras cada envio: si el siguiente falla, este no se repite.
         with open(ENVIADOS, "w", encoding="utf-8", newline="\n") as fh:
             fh.write("# Lo escribe publicar_videos.py: videos ya programados en Revid.\n")
             yaml.safe_dump(enviados, fh, allow_unicode=True, sort_keys=True)
+
+    if not a.dry_run:
+        podar(cola, hoy)
 
     # Sin esto la cola se agota en verde y las cuentas se quedan mudas.
     futuras = [f for f in cola if dt.date.fromisoformat(str(f["fecha"])) > hoy]

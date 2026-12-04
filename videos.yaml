@@ -1,5 +1,7 @@
 # Cola de videos diarios para TikTok y YouTube (publicar_videos.py).
-# Una fila por dia. `video` es opcional: por defecto reels/<fecha>.mp4.
+# Dos filas por dia: `hora: 11` (video reels/<fecha>-11.mp4) y `hora: 18`
+# (video reels/<fecha>.mp4). Sin `hora` = tanda vieja de las 17:00.
+# `video` es opcional y solo sirve para apuntar a otro archivo.
 # El editor automatico (repo privado, workflow "Editar Reels") agrega las filas nuevas.
 
 - fecha: 2026-12-03
@@ -123,6 +125,7 @@
   hashtags: [fincaelguamito, turismorural, agroecoturismo, anzoategui, venezuela]
 
 - fecha: 2026-12-17
+  hora: 18
   caption: |
     Hay planes que le gustan a toda la familia. 👨‍👩‍👧‍👦✨
 
