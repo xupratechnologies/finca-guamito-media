@@ -116,12 +116,19 @@ def es_reel(fila):
     return str((fila or {}).get("tipo", "foto")).lower() == "reel"
 
 
-def url_publica(fecha, reel=False):
+def ruta_reel(fila):
+    """Archivo del Reel dentro del repo. Por defecto reels/<fecha>.mp4; el campo
+    `video` apunta a otro (un Reel que se corrio de fecha, o el video de las
+    11:00 que tambien sale en TikTok y YouTube)."""
+    return str(fila.get("video") or f"reels/{fila['fecha']}.mp4")
+
+
+def url_publica(fecha, reel=False, video=None):
     """Las fotos se renderizan el mismo dia en img/; los Reels se editan antes
     (scripts/reel.py, en el proyecto privado) y se suben ya hechos a reels/."""
     base = os.environ.get("FINCA_PAGES_BASE_URL", "").strip().rstrip("/")
     if not base:
         morir("falta FINCA_PAGES_BASE_URL en .env")
     if reel:
-        return f"{base}/reels/{fecha}.mp4"
+        return f"{base}/{video or f'reels/{fecha}.mp4'}"
     return f"{base}/img/{fecha}.jpg"

@@ -18,9 +18,17 @@ name: Publicar en Instagram
 # las 18:25 de Miami, cuando a las 17h la cuenta rinde ~40% mas que a las 18h.
 # 18:37 deja ~2,5 h de margen en EDT; el minuto impar esquiva el pico de las
 # horas en punto, que es cuando mas se atrasa el cron.
+#
+# Respaldo (2026-12-06): a finales de noviembre el cron se salto dias enteros y
+# otros arranco de madrugada. Ahora hay un segundo cron, y lo publicado queda
+# anotado en publicados/<fecha>, asi la segunda corrida del dia no repite.
+# Si una corrida arranca de madrugada (antes de las 12:00 de Miami) es la de
+# AYER que llego tarde: publica lo de ayer si falto, en vez de adelantar lo de
+# hoy a las 3 de la manana.
 on:
   schedule:
     - cron: "37 18 * * *"
+    - cron: "7 21 * * *"
   workflow_dispatch:
     inputs:
       fecha:
@@ -65,7 +73,13 @@ jobs:
         id: dia
         run: |
           F="${{ github.event.inputs.fecha }}"
-          [ -z "$F" ] && F=$(TZ=America/New_York date +%F)
+          if [ -z "$F" ]; then
+            F=$(TZ=America/New_York date +%F)
+            if [ "$(TZ=America/New_York date +%H)" -lt 12 ]; then
+              F=$(TZ=America/New_York date -d yesterday +%F)
+              echo "corrida de madrugada: se revisa el dia de ayer ($F)"
+            fi
+          fi
           echo "fecha=$F" >> "$GITHUB_OUTPUT"
           echo "fecha: $F"
           # Se imprime la hora de Miami en cada corrida: es la comprobacion de
@@ -79,6 +93,11 @@ jobs:
       - name: Hoy toca?
         id: toca
         run: |
+          if [ -f "publicados/${{ steps.dia.outputs.fecha }}" ]; then
+            echo "toca=no" >> "$GITHUB_OUTPUT"
+            echo "el post del ${{ steps.dia.outputs.fecha }} ya salio; no se repite"
+            exit 0
+          fi
           set +e
           python finca_toca.py --fecha "${{ steps.dia.outputs.fecha }}"
           codigo=$?
@@ -121,8 +140,9 @@ jobs:
         run: |
           F="${{ steps.dia.outputs.fecha }}"
           if [ "${{ steps.toca.outputs.tipo }}" = "reel" ]; then
-            [ -f "reels/$F.mp4" ] || { echo "falta reels/$F.mp4 en el repo"; exit 1; }
-            URL="${{ vars.FINCA_PAGES_BASE_URL }}/reels/$F.mp4"
+            V="${{ steps.toca.outputs.video }}"
+            [ -f "$V" ] || { echo "falta $V en el repo"; exit 1; }
+            URL="${{ vars.FINCA_PAGES_BASE_URL }}/$V"
           else
             URL="${{ vars.FINCA_PAGES_BASE_URL }}/img/$F.jpg"
           fi
@@ -167,6 +187,19 @@ jobs:
           [ "${{ github.event.inputs.dry_run }}" = "true" ] && EXTRA="--dry-run"
           python publicar_finca.py --fecha "${{ steps.dia.outputs.fecha }}" $EXTRA
 
+      - name: Anotar que ya salio
+        if: steps.toca.outputs.toca == 'si' && github.event.inputs.dry_run != 'true'
+        run: |
+          F="${{ steps.dia.outputs.fecha }}"
+          mkdir -p publicados
+          date -u +%FT%TZ > "publicados/$F"
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "publicados/$F"
+          git commit -m "Publicado en Instagram: $F"
+          git pull --quiet --rebase
+          git push
+
       # Sin avisos, el log de la corrida es el unico rastro. Se guarda para
       # poder mirar que paso un dia que la cuenta se quede muda.
       - name: Guardar el registro
@@ -201,13 +234,10 @@ jobs:
                     f"(ultima fecha: {ultima}). Hay que cargar la siguiente tanda.")
               sys.exit(1)
           print(f"cola ok: {len(futuras)} posts pendientes, hasta {futuras[-1]}")
-          # Los Reels van aparte: las fotos llegan hasta enero, asi que sin
-          # esto la rotacion foto/video se cortaria sin que nada se pusiera rojo.
-          todos = [f for f in (leer_cola() or []) if str(f.get("tipo")) == "reel"]
-          reels = [f for f in todos if str(f.get("fecha")) > hoy]
-          if todos and len(reels) < 2:
-              print(f"::error::Quedan {len(reels)} Reels en la cola. "
-                    f"Hay que editar la siguiente tanda.")
-              sys.exit(1)
-          print(f"reels ok: {len(reels)} pendientes")
+          # Los Reels de Instagram los agrega el editor de videos diarios con
+          # pocos dias de adelanto, asi que aqui solo se informa. Si el editor
+          # se para, lo avisa el workflow "Publicar en TikTok y YouTube".
+          reels = [f for f in (leer_cola() or [])
+                   if str(f.get("tipo")) == "reel" and str(f.get("fecha")) > hoy]
+          print(f"reels de Instagram pendientes: {len(reels)}")
           PY

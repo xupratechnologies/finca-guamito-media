@@ -76,6 +76,10 @@ def podar(cola, hoy):
     limite = hoy - dt.timedelta(days=DIAS_GUARDADOS)
     en_uso = {os.path.basename(ruta_de(f)) for f in cola
               if dt.date.fromisoformat(str(f["fecha"])) >= limite}
+    # Los Reels de Instagram (posts.yaml) tambien salen de reels/.
+    for f in cargar(os.path.join(RAIZ, "posts.yaml"), []):
+        if str(f.get("tipo")) == "reel" and dt.date.fromisoformat(str(f["fecha"])) >= limite:
+            en_uso.add(os.path.basename(str(f.get("video") or f"reels/{f['fecha']}.mp4")))
     carpeta = os.path.join(RAIZ, "reels")
     for nombre in sorted(os.listdir(carpeta)) if os.path.isdir(carpeta) else []:
         try:

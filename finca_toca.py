@@ -21,7 +21,8 @@ import argparse
 import os
 import sys
 
-from finca_comun import COLA, cargar_env, es_reel, fila_de, hoy, leer_cola, log, registrar
+from finca_comun import (COLA, cargar_env, es_reel, fila_de, hoy, leer_cola, log, registrar,
+                         ruta_reel)
 
 
 def main():
@@ -58,6 +59,8 @@ def main():
     if salida:
         with open(salida, "a", encoding="utf-8") as fh:
             fh.write(f"tipo={tipo}\n")
+            if tipo == "reel":
+                fh.write(f"video={ruta_reel(fila)}\n")
     sys.exit(0)
 
 

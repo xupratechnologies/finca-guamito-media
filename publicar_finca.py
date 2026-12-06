@@ -124,7 +124,7 @@ def main():
         morir("falta IG_USER_ID en .env")
 
     reel = es_reel(fila)
-    url = url_publica(fecha, reel=reel)
+    url = url_publica(fecha, reel=reel, video=fila.get("video"))
     caption = texto_del_post(fila)
     log(f"{fecha} | {'reel' if reel else 'foto'} | {url} | pie de {len(caption)} caracteres")
 
